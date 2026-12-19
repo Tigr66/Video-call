@@ -29,6 +29,9 @@ export interface IceCandidateMessage {
     candidate: RTCIceCandidateInit;
 }
 
+export type RoomForwardMessage =
+    OfferMessage | AnswerMessage | IceCandidateMessage;
+
 export type RoomIncomingMessage =
     JoinMessage | OfferMessage | AnswerMessage | IceCandidateMessage;
 
