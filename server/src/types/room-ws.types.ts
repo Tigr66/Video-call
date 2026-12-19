@@ -29,8 +29,3 @@ export interface ForwardPeerMessageParams {
     fromPeerId: string;
     data: RoomForwardMessage;
 }
-
-export interface SendToParticipantParams {
-    participant: Participant;
-    message: RoomOutgoingMessage;
-}
