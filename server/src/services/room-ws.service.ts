@@ -4,7 +4,7 @@ import {
     Participant,
     RoomIncomingMessage,
     RoomOutgoingMessage,
-} from "../types/room-ws.types";
+} from "../types/room-ws-messages.types";
 import { BaseWsService } from "./base-ws.service";
 import { RoomService } from "./room.service";
 import { nanoid } from "nanoid";
@@ -184,6 +184,40 @@ export class RoomWsService extends BaseWsService {
             if (ws.readyState === WebSocket.OPEN) {
                 this.sendError(ws, "Не удалось обработать сообщение");
             }
+        }
+    }
+
+    private handlePeerMessage(
+        code: string,
+        fromPeerId: string,
+        data: any,
+    ) {
+        const participants = this.getParticipants(code);
+
+        if (!participants) return;
+
+        const participant = participants.get(data.targetPeerId);
+
+        if (!participant) return;
+
+        if (data.type === "offer") {
+            this.sendToParticipant(participant, {
+                type: "offer",
+                fromPeerId,
+                offer: data.offer,
+            });
+        } else if (data.type === "answer") {
+            this.sendToParticipant(participant, {
+                type: "answer",
+                fromPeerId,
+                answer: data.answer,
+            });
+        } else {
+            this.sendToParticipant(participant, {
+                type: "ice_candidate",
+                fromPeerId,
+                candidate: data.candidate,
+            });
         }
     }
 
