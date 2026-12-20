@@ -1,9 +1,5 @@
 import WebSocket from "ws";
-import {
-    Participant,
-    RoomForwardMessage,
-    RoomOutgoingMessage,
-} from "./room-ws-messages.types";
+import { RoomForwardMessage } from "./room-ws-messages.types";
 
 export interface JoinRoomParams {
     code: string;

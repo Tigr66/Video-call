@@ -4,6 +4,15 @@ export interface Participant {
     peerId: string;
     name: string;
     ws: WebSocket;
+    video: boolean;
+    audio: boolean;
+}
+
+export interface ParticipantInfo {
+    peerId: string;
+    name: string;
+    video: boolean;
+    audio: boolean;
 }
 
 export interface JoinMessage {
@@ -29,11 +38,21 @@ export interface IceCandidateMessage {
     candidate: RTCIceCandidateInit;
 }
 
+export interface MediaStateMessage {
+    type: "media_state";
+    video: boolean;
+    audio: boolean;
+}
+
 export type RoomForwardMessage =
     OfferMessage | AnswerMessage | IceCandidateMessage;
 
 export type RoomIncomingMessage =
-    JoinMessage | OfferMessage | AnswerMessage | IceCandidateMessage;
+    | JoinMessage
+    | OfferMessage
+    | AnswerMessage
+    | IceCandidateMessage
+    | MediaStateMessage;
 
 export interface OfferOutgoingMessage {
     type: "offer";
@@ -67,7 +86,14 @@ export interface NewParticipantOutgoingMessage {
 
 export interface ExistingParticipantsOutgoingMessage {
     type: "existing_participants";
-    participants: Participant[];
+    participants: ParticipantInfo[];
+}
+
+export interface MediaStateOutgoingMessage {
+    type: "media_state";
+    peerId: string;
+    video: boolean;
+    audio: boolean;
 }
 
 export type RoomOutgoingMessage =
@@ -76,4 +102,5 @@ export type RoomOutgoingMessage =
     | ExistingParticipantsOutgoingMessage
     | OfferOutgoingMessage
     | AnswerOutgoingMessage
-    | IceCandidateOutgoingMessage;
+    | IceCandidateOutgoingMessage
+    | MediaStateOutgoingMessage;
