@@ -13,6 +13,7 @@ import {
     HandleMessageParams,
     JoinRoomParams,
     LeaveRoomParams,
+    MediaStateMessageParams,
 } from "../types/room-ws.types";
 
 export class RoomWsService extends BaseWsService {
@@ -95,17 +96,18 @@ export class RoomWsService extends BaseWsService {
             return;
         }
 
-        participants.forEach((p) => {
-            this.sendToParticipant(p, {
-                type: "new_participant",
-                peerId,
-                name,
-            });
+        this.sendToAllParticipants(participants, {
+            type: "new_participant",
+            peerId,
+            name,
         });
 
-        const existingParticipants = [...participants.values()].map(
-            ({ peerId, name }) => ({ peerId, name }),
-        );
+        const existingParticipants = [...participants.values()].map((p) => ({
+            peerId: p.peerId,
+            name: p.name,
+            video: p.video,
+            audio: p.audio,
+        }));
 
         ws.send(
             JSON.stringify({
@@ -114,7 +116,13 @@ export class RoomWsService extends BaseWsService {
             }),
         );
 
-        participants.set(peerId, { peerId, name, ws });
+        participants.set(peerId, {
+            peerId,
+            name,
+            ws,
+            video: true,
+            audio: true,
+        });
     }
 
     private async leaveRoom(params: LeaveRoomParams) {
@@ -130,12 +138,10 @@ export class RoomWsService extends BaseWsService {
 
         participants.delete(peerId);
 
-        participants.forEach((p) => {
-            this.sendToParticipant(p, {
-                type: "participant_left",
-                peerId,
-                name: participant.name,
-            });
+        this.sendToAllParticipants(participants, {
+            type: "participant_left",
+            peerId,
+            name: participant.name,
         });
 
         if (participants.size === 0) {
@@ -154,6 +160,16 @@ export class RoomWsService extends BaseWsService {
             switch (data.type) {
                 case "join":
                     await this.joinRoom({ code, peerId, name: data.name, ws });
+                    break;
+
+                case "media_state":
+                    if (!this.isParticipant(code, peerId)) return;
+                    this.handleMediaStateMessage({
+                        code,
+                        peerId,
+                        video: data.video,
+                        audio: data.audio,
+                    });
                     break;
 
                 case "offer":
@@ -218,6 +234,28 @@ export class RoomWsService extends BaseWsService {
         this.sendToParticipant(participant, message);
     }
 
+    private handleMediaStateMessage(params: MediaStateMessageParams) {
+        const { code, audio, video, peerId } = params;
+
+        const participants = this.getParticipants(code);
+
+        if (!participants) return;
+
+        const participant = participants.get(peerId);
+
+        if (!participant) return;
+
+        participant.video = video;
+        participant.audio = audio;
+
+        this.sendToAllParticipants(participants, {
+            type: "media_state",
+            audio,
+            video,
+            peerId,
+        });
+    }
+
     private sendToParticipant(
         participant: Participant,
         message: RoomOutgoingMessage,
@@ -225,6 +263,13 @@ export class RoomWsService extends BaseWsService {
         if (participant.ws.readyState !== WebSocket.OPEN) return;
 
         participant.ws.send(JSON.stringify(message));
+    }
+
+    private sendToAllParticipants(
+        participants: Map<string, Participant>,
+        message: RoomOutgoingMessage,
+    ) {
+        participants.forEach((p) => this.sendToParticipant(p, message));
     }
 
     private getParticipants(code: string) {

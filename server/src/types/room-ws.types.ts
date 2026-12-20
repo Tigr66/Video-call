@@ -25,3 +25,10 @@ export interface ForwardPeerMessageParams {
     fromPeerId: string;
     data: RoomForwardMessage;
 }
+
+export interface MediaStateMessageParams {
+    code: string;
+    peerId: string;
+    video: boolean;
+    audio: boolean;
+}
