@@ -2,6 +2,8 @@ export type Participant = {
     peerId: string;
     name: string;
     stream?: MediaStream | null;
+    video: boolean;
+    audio: boolean;
 };
 
 export interface ExistingParticipantsMessage {
@@ -44,10 +46,18 @@ export interface ErrorMessage {
     message: string;
 }
 
+export interface MediaStateMessage {
+    type: "media_state";
+    video: boolean;
+    audio: boolean;
+    peerId: string;
+}
+
 export type RoomWsMessage =
     | ExistingParticipantsMessage
     | NewParticipantMessage
     | ParticipantLeftMessage
+    | MediaStateMessage
     | OfferMessage
     | AnswerMessage
     | IceCandidateMessage
@@ -74,4 +84,10 @@ export interface IceCandidateOutgoingMessage {
     type: "ice_candidate";
     targetPeerId: string;
     candidate: RTCIceCandidateInit;
+}
+
+export interface MediaStateOutgoingMessage {
+    type: "media_state";
+    video: boolean;
+    audio: boolean;
 }

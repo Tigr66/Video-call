@@ -11,6 +11,7 @@ import type {
     IceCandidateMessage,
     IceCandidateOutgoingMessage,
     JoinMessage,
+    MediaStateMessage,
     NewParticipantMessage,
     OfferMessage,
     OfferOutgoingMessage,
@@ -219,10 +220,25 @@ const useRoomPage = (code?: string) => {
     const handleNewParticipant = (data: NewParticipantMessage) => {
         setParticipants((prev) => [
             ...prev,
-            { peerId: data.peerId, name: data.name },
+            {
+                peerId: data.peerId,
+                name: data.name,
+                video: true,
+                audio: true,
+            },
         ]);
 
         notifyInfo(`${data.name} присоединился к комнате`);
+    };
+
+    const handleIncomingMediaState = (data: MediaStateMessage) => {
+        setParticipants((prev) =>
+            prev.map((p) =>
+                p.peerId === data.peerId
+                    ? { ...p, video: data.video, audio: data.audio }
+                    : p,
+            ),
+        );
     };
 
     const handleParticipantLeft = (data: ParticipantLeftMessage) => {
@@ -318,6 +334,10 @@ const useRoomPage = (code?: string) => {
 
                 case "participant_left":
                     handleParticipantLeft(data);
+                    break;
+
+                case "media_state":
+                    handleIncomingMediaState(data);
                     break;
 
                 case "offer":
