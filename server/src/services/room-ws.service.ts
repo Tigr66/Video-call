@@ -45,7 +45,7 @@ export class RoomWsService extends BaseWsService {
 
                     if (!room || ws.readyState !== WebSocket.OPEN) return;
 
-                    await this.handleMessage({
+                    await this.handleIncomingMessage({
                         code,
                         peerId,
                         ws,
@@ -109,19 +109,19 @@ export class RoomWsService extends BaseWsService {
             audio: p.audio,
         }));
 
-        ws.send(
-            JSON.stringify({
-                type: "existing_participants",
-                participants: existingParticipants,
-            }),
-        );
-
-        participants.set(peerId, {
+        const participant: Participant = {
             peerId,
             name,
             ws,
             video: true,
             audio: true,
+        };
+
+        participants.set(peerId, participant);
+
+        this.sendToParticipant(participant, {
+            type: "existing_participants",
+            participants: existingParticipants,
         });
     }
 
@@ -151,7 +151,7 @@ export class RoomWsService extends BaseWsService {
         }
     }
 
-    private async handleMessage(params: HandleMessageParams) {
+    private async handleIncomingMessage(params: HandleMessageParams) {
         const { code, peerId, ws, msg } = params;
 
         try {
@@ -164,7 +164,7 @@ export class RoomWsService extends BaseWsService {
 
                 case "media_state":
                     if (!this.isParticipant(code, peerId)) return;
-                    this.handleMediaStateMessage({
+                    this.handleMediaState({
                         code,
                         peerId,
                         video: data.video,
@@ -234,7 +234,7 @@ export class RoomWsService extends BaseWsService {
         this.sendToParticipant(participant, message);
     }
 
-    private handleMediaStateMessage(params: MediaStateMessageParams) {
+    private handleMediaState(params: MediaStateMessageParams) {
         const { code, audio, video, peerId } = params;
 
         const participants = this.getParticipants(code);
