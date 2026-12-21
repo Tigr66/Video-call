@@ -12,50 +12,44 @@ const VideoCallActions = ({
     onEndCall,
     onToggleMedia,
 }: VideoCallActionsProps) => {
+    const mediaButtons = [
+        {
+            type: "audio" as const,
+            enabled: localMedia.audio,
+            icon: localMedia.audio ? Mic : MicOff,
+            title: localMedia.audio
+                ? "Выключить микрофон"
+                : "Включить микрофон",
+        },
+        {
+            type: "video" as const,
+            enabled: localMedia.video,
+            icon: localMedia.video ? Video : VideoOff,
+            title: localMedia.video ? "Выключить камеру" : "Включить камеру",
+        },
+    ];
+
     return (
         <div className="flex items-center justify-center gap-4">
-            <button
-                onClick={() => onToggleMedia("audio")}
-                title={
-                    localMedia.audio
-                        ? "Выключить микрофон"
-                        : "Включить микрофон"
-                }
-                className={`flex items-center justify-center cursor-pointer rounded-full p-3 shadow-lg transition-colors ${
-                    localMedia.audio
-                        ? "bg-gray-700 hover:bg-gray-600"
-                        : "bg-red-600 hover:bg-red-700"
-                }`}
-            >
-                {localMedia.audio ? (
-                    <Mic size={22} className="text-white" />
-                ) : (
-                    <MicOff size={22} className="text-white" />
-                )}
-            </button>
-
-            <button
-                onClick={() => onToggleMedia("video")}
-                title={
-                    localMedia.video ? "Выключить камеру" : "Включить камеру"
-                }
-                className={`flex items-center justify-center cursor-pointer rounded-full p-3 shadow-lg transition-colors ${
-                    localMedia.video
-                        ? "bg-gray-700 hover:bg-gray-600"
-                        : "bg-red-600 hover:bg-red-700"
-                }`}
-            >
-                {localMedia.video ? (
-                    <Video size={22} className="text-white" />
-                ) : (
-                    <VideoOff size={22} className="text-white" />
-                )}
-            </button>
+            {mediaButtons.map(({ type, enabled, icon: Icon, title }) => (
+                <button
+                    key={type}
+                    onClick={() => onToggleMedia(type)}
+                    title={title}
+                    className={`w-16 flex items-center justify-center cursor-pointer rounded-full p-3 shadow-lg transition-colors ${
+                        enabled
+                            ? "bg-gray-700 hover:bg-gray-600"
+                            : "bg-blue-800 hover:bg-blue-700"
+                    }`}
+                >
+                    <Icon size={22} className="text-white" />
+                </button>
+            ))}
 
             <button
                 onClick={onEndCall}
                 title="Завершить звонок"
-                className="flex items-center justify-center cursor-pointer rounded-full bg-red-600 p-3 shadow-lg transition-colors hover:bg-red-700"
+                className="w-24 flex items-center justify-center cursor-pointer rounded-full bg-red-600 p-3 shadow-lg transition-colors hover:bg-red-700"
             >
                 <PhoneOff size={22} className="text-white" />
             </button>
