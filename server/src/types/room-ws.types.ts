@@ -1,76 +1,34 @@
 import WebSocket from "ws";
+import { RoomForwardMessage } from "./room-ws-messages.types";
 
-export interface Participant {
+export interface JoinRoomParams {
+    code: string;
     peerId: string;
     name: string;
     ws: WebSocket;
 }
 
-export interface JoinMessage {
-    type: "join";
-    name: string;
-}
-
-export interface OfferMessage {
-    type: "offer";
-    targetPeerId: string;
-    offer: RTCSessionDescriptionInit;
-}
-
-export interface AnswerMessage {
-    type: "answer";
-    targetPeerId: string;
-    answer: RTCSessionDescriptionInit;
-}
-
-export interface IceCandidateMessage {
-    type: "ice_candidate";
-    targetPeerId: string;
-    candidate: RTCIceCandidateInit;
-}
-
-export type RoomIncomingMessage =
-    JoinMessage | OfferMessage | AnswerMessage | IceCandidateMessage;
-
-export interface OfferOutgoingMessage {
-    type: "offer";
-    fromPeerId: string;
-    offer: RTCSessionDescriptionInit;
-}
-
-export interface AnswerOutgoingMessage {
-    type: "answer";
-    fromPeerId: string;
-    answer: RTCSessionDescriptionInit;
-}
-
-export interface IceCandidateOutgoingMessage {
-    type: "ice_candidate";
-    fromPeerId: string;
-    candidate: RTCIceCandidateInit;
-}
-
-export interface ParticipantLeftOutgoingMessage {
-    type: "participant_left";
+export interface LeaveRoomParams {
+    code: string;
     peerId: string;
-    name: string;
 }
 
-export interface NewParticipantOutgoingMessage {
-    type: "new_participant";
+export interface HandleMessageParams {
+    code: string;
     peerId: string;
-    name: string;
+    ws: WebSocket;
+    msg: WebSocket.RawData;
 }
 
-export interface ExistingParticipantsOutgoingMessage {
-    type: "existing_participants";
-    participants: Participant[];
+export interface ForwardPeerMessageParams {
+    code: string;
+    fromPeerId: string;
+    data: RoomForwardMessage;
 }
 
-export type RoomOutgoingMessage =
-    | ParticipantLeftOutgoingMessage
-    | NewParticipantOutgoingMessage
-    | ExistingParticipantsOutgoingMessage
-    | OfferOutgoingMessage
-    | AnswerOutgoingMessage
-    | IceCandidateOutgoingMessage;
+export interface MediaStateMessageParams {
+    code: string;
+    peerId: string;
+    video: boolean;
+    audio: boolean;
+}
