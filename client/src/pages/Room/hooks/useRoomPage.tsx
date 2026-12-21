@@ -52,9 +52,9 @@ const useRoomPage = (code?: string) => {
     const pendingCandidates = useRef(new Map<string, RTCIceCandidateInit[]>());
     const socket = useRef<WebSocket | null>(null);
 
-    const closeInviteToast = () => {
+    const closeInviteToast = useCallback(() => {
         setOpenInviteToast(false);
-    };
+    }, []);
 
     const getPeerConnectionById = (
         id: string,
