@@ -23,7 +23,7 @@ import type {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import useUserName from "@/hooks/useUserName";
-import type { MediaType } from "@/types/room/room-state.types";
+import type { LocalMedia, MediaType } from "@/types/room/room-state.types";
 
 const errorMessage =
     "Ошибка соединения с участником комнаты, попробуйте перезагрузить страницу";
@@ -41,6 +41,10 @@ const useRoomPage = (code?: string) => {
     const [openInviteToast, setOpenInviteToast] = useState<boolean>(false);
     const [hasCheckedRoom, setHasCheckedRoom] = useState<boolean>(false);
     const [userName, setUserName] = useState<string>("");
+    const [localMedia, setLocalMedia] = useState<LocalMedia>({
+        video: true,
+        audio: true,
+    });
     const [participants, setParticipants] = useState<Participant[]>([]);
 
     const localStream = useRef<MediaStream | null>(null);
@@ -72,11 +76,19 @@ const useRoomPage = (code?: string) => {
             case "video":
                 if (!videoTrack) return;
                 videoTrack.enabled = !videoTrack.enabled;
+                setLocalMedia((prev) => ({
+                    ...prev,
+                    video: videoTrack.enabled,
+                }));
                 break;
 
             case "audio":
                 if (!audioTrack) return;
                 audioTrack.enabled = !audioTrack.enabled;
+                setLocalMedia((prev) => ({
+                    ...prev,
+                    audio: audioTrack.enabled,
+                }));
                 break;
         }
 
@@ -450,6 +462,7 @@ const useRoomPage = (code?: string) => {
         isLoading,
         displayedParticipantCount,
         openInviteToast,
+        localMedia,
         toggleMedia,
         handleReady,
         endCall,

@@ -3,4 +3,9 @@ export interface IRoomState {
     isLoading: boolean;
 }
 
+export interface LocalMedia {
+    video: boolean;
+    audio: boolean;
+}
+
 export type MediaType = "video" | "audio";
