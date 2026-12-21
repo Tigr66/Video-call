@@ -74,8 +74,12 @@ const RoomPage = () => {
                 >
                     {localStream.current && (
                         <Video
-                            stream={localStream.current}
-                            name={userName}
+                            participant={{
+                                name: userName,
+                                audio: localMedia.audio,
+                                video: localMedia.video,
+                                stream: localStream.current,
+                            }}
                             muted
                             mirrored
                         />
@@ -83,8 +87,7 @@ const RoomPage = () => {
                     {participants.map((p) => (
                         <Video
                             key={p.peerId}
-                            stream={p.stream ?? null}
-                            name={p.name}
+                            participant={p}
                             mirrored
                         />
                     ))}

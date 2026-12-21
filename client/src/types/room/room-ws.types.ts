@@ -1,3 +1,11 @@
+export type VideoParticipant = {
+    peerId?: string;
+    name: string;
+    stream?: MediaStream | null;
+    audio: boolean;
+    video: boolean;
+};
+
 export type Participant = {
     peerId: string;
     name: string;
