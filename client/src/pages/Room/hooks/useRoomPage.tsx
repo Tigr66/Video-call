@@ -12,6 +12,7 @@ import type {
     IceCandidateOutgoingMessage,
     JoinMessage,
     MediaStateMessage,
+    MediaStateOutgoingMessage,
     NewParticipantMessage,
     OfferMessage,
     OfferOutgoingMessage,
@@ -22,6 +23,7 @@ import type {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import useUserName from "@/hooks/useUserName";
+import type { MediaType } from "@/types/room/room-state.types";
 
 const errorMessage =
     "Ошибка соединения с участником комнаты, попробуйте перезагрузить страницу";
@@ -60,6 +62,31 @@ const useRoomPage = (code?: string) => {
         id: string,
     ): RTCIceCandidateInit[] | undefined => {
         return pendingCandidates.current.get(id);
+    };
+
+    const toggleMedia = (type: MediaType) => {
+        const videoTrack = localStream.current?.getVideoTracks()[0];
+        const audioTrack = localStream.current?.getAudioTracks()[0];
+
+        switch (type) {
+            case "video":
+                if (!videoTrack) return;
+                videoTrack.enabled = !videoTrack.enabled;
+                break;
+
+            case "audio":
+                if (!audioTrack) return;
+                audioTrack.enabled = !audioTrack.enabled;
+                break;
+        }
+
+        const mediaMessage: MediaStateOutgoingMessage = {
+            type: "media_state",
+            video: videoTrack?.enabled ?? false,
+            audio: audioTrack?.enabled ?? false,
+        };
+
+        socket.current?.send(JSON.stringify(mediaMessage));
     };
 
     const flushPendingCandidates = async (id: string) => {
@@ -423,6 +450,7 @@ const useRoomPage = (code?: string) => {
         isLoading,
         displayedParticipantCount,
         openInviteToast,
+        toggleMedia,
         handleReady,
         endCall,
         closeInviteToast,
