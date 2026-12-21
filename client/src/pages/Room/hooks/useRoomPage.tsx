@@ -11,6 +11,8 @@ import type {
     IceCandidateMessage,
     IceCandidateOutgoingMessage,
     JoinMessage,
+    MediaStateMessage,
+    MediaStateOutgoingMessage,
     NewParticipantMessage,
     OfferMessage,
     OfferOutgoingMessage,
@@ -21,6 +23,7 @@ import type {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import useUserName from "@/hooks/useUserName";
+import type { LocalMedia, MediaType } from "@/types/room/room-state.types";
 
 const errorMessage =
     "Ошибка соединения с участником комнаты, попробуйте перезагрузить страницу";
@@ -38,6 +41,10 @@ const useRoomPage = (code?: string) => {
     const [openInviteToast, setOpenInviteToast] = useState<boolean>(false);
     const [hasCheckedRoom, setHasCheckedRoom] = useState<boolean>(false);
     const [userName, setUserName] = useState<string>("");
+    const [localMedia, setLocalMedia] = useState<LocalMedia>({
+        video: true,
+        audio: true,
+    });
     const [participants, setParticipants] = useState<Participant[]>([]);
 
     const localStream = useRef<MediaStream | null>(null);
@@ -45,9 +52,9 @@ const useRoomPage = (code?: string) => {
     const pendingCandidates = useRef(new Map<string, RTCIceCandidateInit[]>());
     const socket = useRef<WebSocket | null>(null);
 
-    const closeInviteToast = () => {
+    const closeInviteToast = useCallback(() => {
         setOpenInviteToast(false);
-    };
+    }, []);
 
     const getPeerConnectionById = (
         id: string,
@@ -59,6 +66,39 @@ const useRoomPage = (code?: string) => {
         id: string,
     ): RTCIceCandidateInit[] | undefined => {
         return pendingCandidates.current.get(id);
+    };
+
+    const toggleMedia = (type: MediaType) => {
+        const videoTrack = localStream.current?.getVideoTracks()[0];
+        const audioTrack = localStream.current?.getAudioTracks()[0];
+
+        switch (type) {
+            case "video":
+                if (!videoTrack) return;
+                videoTrack.enabled = !videoTrack.enabled;
+                setLocalMedia((prev) => ({
+                    ...prev,
+                    video: videoTrack.enabled,
+                }));
+                break;
+
+            case "audio":
+                if (!audioTrack) return;
+                audioTrack.enabled = !audioTrack.enabled;
+                setLocalMedia((prev) => ({
+                    ...prev,
+                    audio: audioTrack.enabled,
+                }));
+                break;
+        }
+
+        const mediaMessage: MediaStateOutgoingMessage = {
+            type: "media_state",
+            video: videoTrack?.enabled ?? false,
+            audio: audioTrack?.enabled ?? false,
+        };
+
+        socket.current?.send(JSON.stringify(mediaMessage));
     };
 
     const flushPendingCandidates = async (id: string) => {
@@ -219,10 +259,25 @@ const useRoomPage = (code?: string) => {
     const handleNewParticipant = (data: NewParticipantMessage) => {
         setParticipants((prev) => [
             ...prev,
-            { peerId: data.peerId, name: data.name },
+            {
+                peerId: data.peerId,
+                name: data.name,
+                video: true,
+                audio: true,
+            },
         ]);
 
         notifyInfo(`${data.name} присоединился к комнате`);
+    };
+
+    const handleIncomingMediaState = (data: MediaStateMessage) => {
+        setParticipants((prev) =>
+            prev.map((p) =>
+                p.peerId === data.peerId
+                    ? { ...p, video: data.video, audio: data.audio }
+                    : p,
+            ),
+        );
     };
 
     const handleParticipantLeft = (data: ParticipantLeftMessage) => {
@@ -320,6 +375,10 @@ const useRoomPage = (code?: string) => {
                     handleParticipantLeft(data);
                     break;
 
+                case "media_state":
+                    handleIncomingMediaState(data);
+                    break;
+
                 case "offer":
                     await handleIncomingOffer(data);
                     break;
@@ -403,6 +462,8 @@ const useRoomPage = (code?: string) => {
         isLoading,
         displayedParticipantCount,
         openInviteToast,
+        localMedia,
+        toggleMedia,
         handleReady,
         endCall,
         closeInviteToast,

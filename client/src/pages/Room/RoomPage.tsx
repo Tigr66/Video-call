@@ -5,11 +5,12 @@ import {
     RoomCode,
     RoomInviteToast,
     Video,
+    VideoCallActions,
 } from "./components";
-import { LoaderCircle, PhoneOff } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
+import { ANIMATIONS } from "@/constants/animations.constants";
 import useRoomPage from "./hooks/useRoomPage";
 import "./styles.css";
-import { ANIMATIONS } from "@/constants/animations.constants";
 
 const INVITE_TOAST_SECONDS = 8;
 
@@ -27,6 +28,8 @@ const RoomPage = () => {
         hasJoined,
         displayedParticipantCount,
         openInviteToast,
+        localMedia,
+        toggleMedia,
         endCall,
         handleReady,
         closeInviteToast,
@@ -71,8 +74,12 @@ const RoomPage = () => {
                 >
                     {localStream.current && (
                         <Video
-                            stream={localStream.current}
-                            name={userName}
+                            participant={{
+                                name: userName,
+                                audio: localMedia.audio,
+                                video: localMedia.video,
+                                stream: localStream.current,
+                            }}
                             muted
                             mirrored
                         />
@@ -80,19 +87,17 @@ const RoomPage = () => {
                     {participants.map((p) => (
                         <Video
                             key={p.peerId}
-                            stream={p.stream ?? null}
-                            name={p.name}
+                            participant={p}
                             mirrored
                         />
                     ))}
                 </div>
                 {hasJoined && (
-                    <button
-                        onClick={endCall}
-                        className="w-24 flex items-center justify-center cursor-pointer rounded-full bg-red-600 p-3 shadow-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-                    >
-                        <PhoneOff size={22} className="text-white" />
-                    </button>
+                    <VideoCallActions
+                        localMedia={localMedia}
+                        onToggleMedia={toggleMedia}
+                        onEndCall={endCall}
+                    />
                 )}
             </div>
         </div>
